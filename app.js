@@ -36,12 +36,14 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(...heroPreset.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
-controls.rotateSpeed = 0.72;
-controls.zoomSpeed = 0.88;
-controls.panSpeed = 0.75;
-controls.minDistance = 8.5;
-controls.maxDistance = 128.0;
-controls.maxPolarAngle = Math.PI * 0.486; // Prevents dipping below street level
+controls.enablePan = true;
+controls.screenSpacePanning = false;
+controls.rotateSpeed = 0.85;
+controls.zoomSpeed = 0.95;
+controls.panSpeed = 1.15;
+controls.minDistance = 6.0;
+controls.maxDistance = 165.0;
+controls.maxPolarAngle = Math.PI * 0.488; // Prevents dipping below street level
 controls.autoRotate = false;
 controls.autoRotateSpeed = 0.48;
 controls.update();

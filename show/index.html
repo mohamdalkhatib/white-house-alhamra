@@ -142,18 +142,21 @@
     }
 
     const camera = new THREE.PerspectiveCamera(getFov(), window.innerWidth / window.innerHeight, 0.35, 650);
-    camera.position.set(-10.5, 6.0, 29.5);
+    camera.position.set(-18.0, 14.0, 32.0);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0.4, 8.8, -2.0);
+    // المركز الحقيقي في منتصف المبنى تماماً (قلب الحديقة الوسطية) لحركة دائرية وحرّة سلسة حول كامل الكتلة
+    controls.target.set(0.0, 7.0, -24.0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
-    controls.rotateSpeed = 0.72;
-    controls.zoomSpeed = 0.88;
-    controls.panSpeed = 0.75;
-    controls.minDistance = 8.5;
-    controls.maxDistance = 128.0;
-    controls.maxPolarAngle = Math.PI * 0.486;
+    controls.enablePan = true;
+    controls.screenSpacePanning = false;
+    controls.rotateSpeed = 0.85;
+    controls.zoomSpeed = 0.95;
+    controls.panSpeed = 1.15;
+    controls.minDistance = 6.0;
+    controls.maxDistance = 165.0;
+    controls.maxPolarAngle = Math.PI * 0.488;
     controls.update();
 
     // Procedural Jeddah Sky Dome

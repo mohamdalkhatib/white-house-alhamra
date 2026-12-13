@@ -54,8 +54,8 @@ export const CAMERA_PRESETS = [
     id: "hero",
     label: "الواجهة الرئيسية",
     subtitle: "منظور القصر الكلاسيكي من شارع حي الحمراء",
-    pos: [-10.5, 6.0, 29.5],
-    target: [0.4, 8.8, -2.0],
+    pos: [-18.0, 14.0, 32.0],
+    target: [0.0, 7.0, -24.0],
   },
   {
     id: "portal",
