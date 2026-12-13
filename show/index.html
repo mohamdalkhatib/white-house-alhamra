@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>البيت الأبيض — الحمراء</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #cfe0ee;
+      touch-action: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+
+    /* Minimal silent loading fade (zero text) */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at 50% 45%, #faf6ef 0%, #e5dac9 100%);
+      display: grid;
+      place-items: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(51, 37, 32, 0.14);
+      border-top-color: #c49a5a;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Minimal floating lighting-only pill */
+    .light-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(250, 247, 241, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 32px rgba(20, 14, 10, 0.18);
+    }
+    .light-btn {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #332520;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+    }
+    .light-btn:hover { background: rgba(51, 37, 32, 0.08); }
+    .light-btn.active {
+      background: linear-gradient(135deg, #332520, #553d34);
+      color: #f4dfb8;
+      box-shadow: 0 4px 12px rgba(34, 24, 20, 0.28);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../vendor/three/build/three.module.js",
+        "three/addons/": "../vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="stage"></main>
+
+  <div id="loader" aria-hidden="true"><div class="ring"></div></div>
+
+  <!-- Lighting-Only Minimal Control -->
+  <div class="light-dock" role="group" aria-label="إضاءة المبنى">
+    <button class="light-btn active" data-mood="day" title="إضاءة النهار" aria-label="إضاءة النهار">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4.5"></circle>
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"></path>
+      </svg>
+    </button>
+    <button class="light-btn" data-mood="golden" title="إضاءة الغروب الذهبي" aria-label="إضاءة الغروب الذهبي">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4v2.5M5.6 7.6l1.7 1.7M18.4 7.6l-1.7 1.7M3 16h18M6.5 16a5.5 5.5 0 0 1 11 0M5 20h14"></path>
+      </svg>
+    </button>
+    <button class="light-btn" data-mood="evening" title="إضاءة المساء المعمارية" aria-label="إضاءة المساء المعمارية">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const stage = document.getElementById("stage");
+    const loaderEl = document.getElementById("loader");
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.94;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd8e2ec, 0.0022);
+
+    function getFov() {
+      const a = window.innerWidth / Math.max(1, window.innerHeight);
+      return a < 0.78 ? 60 : a < 1.0 ? 50 : 42;
+    }
+
+    const camera = new THREE.PerspectiveCamera(getFov(), window.innerWidth / window.innerHeight, 0.35, 650);
+    camera.position.set(-10.5, 6.0, 29.5);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0.4, 8.8, -2.0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.rotateSpeed = 0.72;
+    controls.zoomSpeed = 0.88;
+    controls.panSpeed = 0.75;
+    controls.minDistance = 8.5;
+    controls.maxDistance = 128.0;
+    controls.maxPolarAngle = Math.PI * 0.486;
+    controls.update();
+
+    // Procedural Jeddah Sky Dome
+    const skyUniforms = {
+      uTopColor: { value: new THREE.Color(0x3b78bd) },
+      uMidColor: { value: new THREE.Color(0x9bc4e6) },
+      uHorizonColor: { value: new THREE.Color(0xefe3ce) },
+      uSunDir: { value: new THREE.Vector3(-62, 42, 38).normalize() },
+      uSunColor: { value: new THREE.Color(0xfff0d8) },
+      uTime: { value: 0 },
+      uCloudOpacity: { value: 0.34 },
+      uStarStrength: { value: 0.0 },
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTopColor, uMidColor, uHorizonColor, uSunDir, uSunColor;
+        uniform float uTime, uCloudOpacity, uStarStrength;
+        varying vec3 vWorldPos;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+        }
+        float fbm(vec2 p){
+          float v=0.0, a=0.5;
+          for(int i=0;i<4;i++){ v+=a*noise(p); p=p*2.04+vec2(17.1,9.2); a*=0.5; }
+          return v;
+        }
+        void main(){
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
+          col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
+          float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunAmt, 14.0) * 0.28 + uSunColor * pow(sunAmt, 240.0) * 1.15;
+          if(dir.y > 0.04){
+            vec2 uv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(uTime * 0.012, uTime * 0.004);
+            float mask = smoothstep(0.46, 0.78, fbm(uv)) * smoothstep(0.04, 0.25, dir.y) * uCloudOpacity;
+            col = mix(col, mix(uHorizonColor * 1.04, vec3(1.0, 0.99, 0.97), 0.55), mask);
+          }
+          if(uStarStrength > 0.01 && dir.y > 0.12){
+            float st = hash(floor(dir.xz / (dir.y + 0.25) * 165.0));
+            col += vec3(0.95, 0.94, 1.0) * smoothstep(0.9955, 0.9995, st) * smoothstep(0.12, 0.45, dir.y) * uStarStrength;
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 40, 24), skyMat));
+
+    // Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0xd4e8ff, 0x8b7b66, 0.44);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff0d8, 2.4);
+    sunLight.position.set(-62, 42, 38);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(4096, 4096);
+    sunLight.shadow.camera.near = 8;
+    sunLight.shadow.camera.far = 195;
+    sunLight.shadow.camera.left = -48;
+    sunLight.shadow.camera.right = 48;
+    sunLight.shadow.camera.top = 48;
+    sunLight.shadow.camera.bottom = -48;
+    sunLight.shadow.bias = -0.00032;
+    sunLight.shadow.normalBias = 0.026;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xa8c8eb, 0.24);
+    fillLight.position.set(42, 22, -36);
+    scene.add(fillLight);
+
+    // Architectural Evening Uplights
+    const eveningGroup = new THREE.Group();
+    [
+      [0, 16.5, 2.6, 0xffc168, 24, 18],
+      [0, 3.2, 2.2, 0xffbe63, 22, 16],
+      [-8.5, 3.4, -2.5, 0xffb858, 18, 15],
+      [8.5, 3.4, -2.5, 0xffb858, 18, 15],
+      [-9.5, 9.5, 1.8, 0xffc672, 14, 14],
+      [9.5, 9.5, 1.8, 0xffc672, 14, 14],
+      [0, 4.2, -24.0, 0x7ee0f0, 14, 18],
+    ].forEach(([x, y, z, col, int, dist]) => {
+      const pt = new THREE.PointLight(col, int, dist, 1.6);
+      pt.position.set(x, y, z);
+      eveningGroup.add(pt);
+    });
+    eveningGroup.visible = false;
+    scene.add(eveningGroup);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    let envRT = null;
+    function refreshIBL() {
+      const es = new THREE.Scene();
+      es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), skyMat));
+      const next = pmrem.fromScene(es, 0.035);
+      scene.environment = next.texture;
+      if (envRT) envRT.dispose();
+      envRT = next;
+    }
+    refreshIBL();
+
+    // Living Wind Breeze on Palms & Trees
+    const windUniforms = { uTime: { value: 0 }, uWindStrength: { value: 1.0 } };
+    function attachWind(material, amp = 0.24, freq = 1.65) {
+      material.side = THREE.DoubleSide;
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = windUniforms.uTime;
+        shader.uniforms.uWindStrength = windUniforms.uWindStrength;
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <common>",
+          "#include <common>\nuniform float uWindTime;\nuniform float uWindStrength;"
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          vec4 wp_w = modelMatrix * vec4(transformed, 1.0);
+          float hFactor = smoothstep(2.2, 11.5, wp_w.y);
+          float phase = wp_w.x * 0.27 + wp_w.z * 0.23;
+          float gust = sin(uWindTime * ${freq.toFixed(2)} + phase) * 0.65
+                     + sin(uWindTime * ${(freq * 2.15).toFixed(2)} + phase * 1.9 + wp_w.y * 0.6) * 0.35;
+          float flutter = cos(uWindTime * ${(freq * 3.4).toFixed(2)} + wp_w.x * 1.4 + wp_w.z * 1.1) * 0.045;
+          float a = ${amp.toFixed(3)} * hFactor * uWindStrength;
+          transformed.x += (gust * a + flutter * hFactor * uWindStrength);
+          transformed.z += (gust * a * 0.55);
+          transformed.y += sin(uWindTime * ${(freq * 1.8).toFixed(2)} + phase) * a * 0.22;`
+        );
+      };
+      material.needsUpdate = true;
+    }
+
+    const warmMaterials = [];
+    const interiorMaterials = [];
+    let waterMesh = null;
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    new GLTFLoader().load("../models/white_house_alhamra.glb", (gltf) => {
+      gltf.scene.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const n = obj.name || "";
+        obj.castShadow = !n.includes("Road") && !n.includes("Sidewalk") && !n.includes("Glass") && !n.includes("Interior") && !n.includes("Atrium");
+        obj.receiveShadow = true;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((mat) => {
+          if (!mat) return;
+          ["map", "normalMap", "roughnessMap"].forEach((k) => {
+            if (mat[k]) { mat[k].anisotropy = maxAniso; mat[k].needsUpdate = true; }
+          });
+          if (mat.name.includes("Architectural_Glass")) {
+            mat.transparent = true; mat.opacity = 0.46; mat.roughness = 0.05; mat.metalness = 0.22; mat.envMapIntensity = 1.65; mat.depthWrite = false;
+          }
+          if (n === "WH_Fountain_Water" || mat.name.includes("Fountain_Water")) {
+            waterMesh = obj; mat.transparent = true; mat.opacity = 0.86; mat.roughness = 0.05; mat.envMapIntensity = 1.8;
+          }
+          if (mat.name.includes("Warm_Arch_Light")) { warmMaterials.push(mat); mat.emissiveIntensity = 0.55; }
+          if (mat.name.includes("Interior_Depth") || mat.name.includes("Atrium_Depth")) { interiorMaterials.push(mat); mat.emissiveIntensity = 0.36; }
+          if (n.startsWith("WindFoliage_Palm")) attachWind(mat, 0.26, 1.55);
+          else if (n.startsWith("WindFoliage_Tree")) attachWind(mat, 0.16, 2.05);
+        });
+      });
+      scene.add(gltf.scene);
+      setTimeout(() => loaderEl.classList.add("hidden"), 200);
+    });
+
+    // Lighting Modes
+    const MOODS = {
+      day: {
+        top: 0x3b78bd, mid: 0x9bc4e6, horizon: 0xefe3ce, fog: 0xd8e2ec, fogD: 0.0022,
+        sunPos: [-62, 42, 38], sunCol: 0xfff0d8, sunI: 2.40, hemiSky: 0xd4e8ff, hemiG: 0x8b7b66, hemiI: 0.44, fillI: 0.24,
+        exp: 0.94, clouds: 0.34, stars: 0.0, night: false, warmE: 0.55, intE: 0.36,
+      },
+      golden: {
+        top: 0x3b588c, mid: 0xc98a6b, horizon: 0xffc88a, fog: 0xe6c4a4, fogD: 0.0031,
+        sunPos: [-68, 22, 42], sunCol: 0xffb96b, sunI: 3.10, hemiSky: 0xffd7b0, hemiG: 0x6e5444, hemiI: 0.72, fillI: 0.45,
+        exp: 1.02, clouds: 0.42, stars: 0.08, night: true, warmE: 2.20, intE: 0.85,
+      },
+      evening: {
+        top: 0x0d1629, mid: 0x1c2842, horizon: 0x443949, fog: 0x1f273a, fogD: 0.0036,
+        sunPos: [-40, 18, -50], sunCol: 0x95b3e8, sunI: 0.55, hemiSky: 0x3e5585, hemiG: 0x26201c, hemiI: 0.52, fillI: 0.25,
+        exp: 1.12, clouds: 0.14, stars: 0.92, night: true, warmE: 5.50, intE: 1.45,
+      },
+    };
+
+    function applyMood(key) {
+      const m = MOODS[key] || MOODS.day;
+      skyUniforms.uTopColor.value.setHex(m.top);
+      skyUniforms.uMidColor.value.setHex(m.mid);
+      skyUniforms.uHorizonColor.value.setHex(m.horizon);
+      skyUniforms.uSunDir.value.set(...m.sunPos).normalize();
+      skyUniforms.uSunColor.value.setHex(m.sunCol);
+      skyUniforms.uCloudOpacity.value = m.clouds;
+      skyUniforms.uStarStrength.value = m.stars;
+      scene.fog.color.setHex(m.fog);
+      scene.fog.density = m.fogD;
+      sunLight.position.set(...m.sunPos);
+      sunLight.color.setHex(m.sunCol);
+      sunLight.intensity = m.sunI;
+      hemiLight.color.setHex(m.hemiSky);
+      hemiLight.groundColor.setHex(m.hemiG);
+      hemiLight.intensity = m.hemiI;
+      fillLight.intensity = m.fillI;
+      renderer.toneMappingExposure = m.exp;
+      eveningGroup.visible = m.night;
+      warmMaterials.forEach((mt) => (mt.emissiveIntensity = m.warmE));
+      interiorMaterials.forEach((mt) => (mt.emissiveIntensity = m.intE));
+      refreshIBL();
+      document.querySelectorAll(".light-btn").forEach((b) => b.classList.toggle("active", b.dataset.mood === key));
+    }
+
+    document.querySelectorAll(".light-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyMood(btn.dataset.mood));
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      skyUniforms.uTime.value = t;
+      windUniforms.uTime.value = t;
+      if (waterMesh && waterMesh.material) {
+        waterMesh.position.y = Math.sin(t * 2.4) * 0.008;
+        waterMesh.material.emissiveIntensity = 0.28 + Math.sin(t * 3.1) * 0.06;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.fov = getFov();
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
