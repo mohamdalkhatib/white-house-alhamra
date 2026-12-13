@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>البيت الأبيض — الحمراء | العرض التفاعلي ثلاثي الأبعاد</title>
+  <meta name="description" content="العرض المعماري ثلاثي الأبعاد لمشروع البيت الأبيض في حي الحمراء بجدة — أحد مشاريع شركة المجد الحديثة." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Viewport Interactive 3D Canvas -->
+  <main id="canvas-stage" aria-label="المجسم التفاعلي ثلاثي الأبعاد لمشروع البيت الأبيض - الحمراء"></main>
+
+  <!-- Royal Loading Curtain -->
+  <section id="loader-overlay" role="status" aria-live="polite">
+    <div class="loader-emblem-official" aria-hidden="true">
+      <img src="./assets/logo_whitehouse_dark.png" alt="شعار البيت الأبيض — الحمراء" class="loader-logo-wh" />
+      <img src="./assets/logo_almajd_dark.png" alt="شعار شركة المجد الحديثة" class="loader-logo-majd" />
+    </div>
+    <div class="loader-title">
+      <h1>البيت الأبيض — الحمراء</h1>
+      <p>مشروع رقم 346 · شركة المجد الحديثة · حي الحمراء، جدة</p>
+    </div>
+    <div class="loader-progress-wrap">
+      <div class="loader-bar-track">
+        <div id="loader-bar-fill" class="loader-bar-fill"></div>
+      </div>
+      <div class="loader-status">
+        <span id="loader-label">جاري تجهيز المجسم المعماري والبيئة المحيطة...</span>
+        <span id="loader-percent">0%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Floating Header -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+          <path d="M8 22L32 9L56 22H8Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" />
+          <path d="M12 26H52M14 52H50M10 56H54" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M19 26V52M45 26V52" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>البيت الأبيض — الحمراء</strong>
+        <span>شركة المجد الحديثة · جدة</span>
+      </div>
+    </div>
+
+    <nav class="nav-pills" aria-label="أقسام المشروع">
+      <button id="mode-btn-exterior" class="nav-btn active" data-mode="exterior">🏛️ المجسم 3D</button>
+      <button id="mode-btn-tour360" class="nav-btn mode-gold" data-mode="tour360">🌀 جولة 360° داخلية</button>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <button class="nav-btn" data-drawer="overview">عن المشروع</button>
+      <button class="nav-btn" data-drawer="models">النماذج</button>
+      <button class="nav-btn" data-drawer="amenities">المرافق</button>
+      <button class="nav-btn" data-drawer="location">الموقع</button>
+    </nav>
+
+    <div class="mobile-top-actions">
+      <button id="mobile-tour-btn" class="mobile-tour-btn" aria-label="جولة 360 داخلية">🌀 360°</button>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="فتح تفاصيل المشروع">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+        </svg>
+        <span>التفاصيل</span>
+      </button>
+    </div>
+
+    <div class="quick-tools" aria-label="أدوات العرض السريعة">
+      <button id="btn-autorotate" class="icon-btn" title="دوران استعراضي هادئ" aria-label="دوران استعراضي هادئ">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+          <path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button id="btn-context" class="icon-btn active" title="إظهار/إخفاء محيط شارع الحمراء" aria-label="محيط الشارع">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button id="btn-wind" class="icon-btn active" title="حركة الهواء والأشجار" aria-label="حركة الهواء">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button id="btn-fullscreen" class="icon-btn" title="ملء الشاشة" aria-label="ملء الشاشة">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Active Camera Caption -->
+  <div id="view-badge" class="view-badge">
+    <span class="dot"></span>
+    <span id="view-badge-text">الواجهة الرئيسية — منظور القصر الكلاسيكي من شارع حي الحمراء</span>
+  </div>
+
+  <!-- Left Side Zoom & Reset Control Rail -->
+  <aside class="zoom-rail" aria-label="التحكم بالكاميرا">
+    <button id="btn-zoom-in" class="icon-btn" title="تقريب" aria-label="تقريب">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+      </svg>
+    </button>
+    <button id="btn-zoom-out" class="icon-btn" title="إبعاد" aria-label="إبعاد">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M5 12h14" stroke-linecap="round" />
+      </svg>
+    </button>
+    <div class="zoom-divider"></div>
+    <button id="btn-reset" class="icon-btn" title="إعادة ضبط المشهد" aria-label="إعادة ضبط المشهد">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </aside>
+
+  <!-- Bottom Camera Presets & Atmosphere Lighting Dock -->
+  <footer class="bottom-dock" aria-label="زوايا الكاميرا والإضاءة">
+    <div class="dock-group">
+      <div id="cam-presets" class="cam-presets-scroll"></div>
+    </div>
+    <div class="dock-group" role="group" aria-label="أوضاع الإضاءة">
+      <button class="light-chip active" data-mood="day">☀️ النهار</button>
+      <button class="light-chip" data-mood="golden">🌅 الذهبي</button>
+      <button class="light-chip" data-mood="evening">🌙 المساء</button>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Project Information Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="side-drawer" class="side-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawer-title">عن المشروع</h2>
+        <p id="drawer-subtitle">البيت الأبيض — حي الحمراء، جدة</p>
+      </div>
+      <button id="close-drawer" class="close-drawer-btn" aria-label="إغلاق">×</button>
+    </div>
+    <!-- Mobile Drawer Switcher Tabs -->
+    <div id="drawer-mobile-tabs" style="padding: 10px 16px 0; display: none;">
+      <div class="filter-tabs">
+        <button class="filter-tab" data-drawer="overview">المشروع</button>
+        <button class="filter-tab" data-drawer="models">النماذج</button>
+        <button class="filter-tab" data-drawer="amenities">المرافق</button>
+        <button class="filter-tab" data-drawer="location">الموقع</button>
+      </div>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Interactive 360° Virtual Tour Stage (Hidden until 360° mode active) -->
+  <section id="tour360-overlay" class="tour360-overlay" aria-hidden="true">
+    <div id="tour360-canvas-wrap" class="tour360-canvas-wrap"></div>
+    <div id="tour360-hotspots" class="tour360-hotspots"></div>
+    <div id="tour360-fade" class="tour360-fade"></div>
+
+    <div class="tour360-room-badge">
+      <span class="dot"></span>
+      <div>
+        <strong id="tour360-room-title">صالة الاستقبال</strong>
+        <span id="tour360-room-sub">اسحب للتجول 360° أو اضغط على الأسهم للانتقال بين الغرف</span>
+      </div>
+    </div>
+
+    <div class="tour360-dock">
+      <button id="btn-back-exterior" class="tour-back-btn">🏛️ العودة للمجسم 3D</button>
+      <div id="tour360-rooms-bar" class="tour360-rooms-bar"></div>
+    </div>
+  </section>
+
+  <!-- Lightbox Modal for Dimensioned Floor Plans -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <button id="lightbox-close" class="lightbox-close" aria-label="إغلاق">×</button>
+    <img id="lightbox-img" src="" alt="مخطط النموذج السكني" />
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
